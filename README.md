@@ -74,7 +74,7 @@ Invalid input returns `400` with the validation details; unknown ids return `404
 ## Tests
 
 ```bash
-cd api && npm test                                   # 22 Jest tests
+cd api && npm test                                   # 31 Jest tests
 cd web && npm test                                   # 7 tests for the web client (node:test, no extra deps)
 npx newman run postman/bugboard.postman_collection.json   # needs the API running
 ```
