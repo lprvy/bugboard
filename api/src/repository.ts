@@ -81,6 +81,9 @@ const UPDATABLE: Record<keyof BugUpdate, string> = {
   status: "status",
 };
 
+/** Makes %, _ and \ match themselves in a LIKE pattern (backslash is PostgreSQL's default escape). */
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, "\\$&");
+
 /** PostgreSQL adapter. All queries are parameterized. */
 export class PgBugRepository implements BugRepository {
   constructor(private pool: Pool) {}
@@ -90,7 +93,7 @@ export class PgBugRepository implements BugRepository {
     const params: unknown[] = [];
     if (status) where.push(`status = $${params.push(status)}`);
     if (severity) where.push(`severity = $${params.push(severity)}`);
-    if (q) where.push(`(title ILIKE $${params.push(`%${q}%`)} OR description ILIKE $${params.length})`);
+    if (q) where.push(`(title ILIKE $${params.push(`%${escapeLike(q)}%`)} OR description ILIKE $${params.length})`);
     const sql = `SELECT ${COLUMNS} FROM bugs ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY id DESC`;
     return (await this.pool.query(sql, params)).rows;
   }

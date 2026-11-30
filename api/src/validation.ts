@@ -28,4 +28,5 @@ export const filterSchema = z.object({
   q: text(100).optional(),
 });
 
-export const idSchema = z.coerce.number().int().positive();
+// Ids are PostgreSQL SERIAL (int4): a larger number would make the query fail with a 500.
+export const idSchema = z.coerce.number().int().positive().max(2147483647);

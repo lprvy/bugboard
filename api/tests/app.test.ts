@@ -36,6 +36,12 @@ describe("GET /bugs", () => {
     expect((await request(app).get("/bugs?q=FOOTER")).body[0].title).toBe("Typo in footer");
   });
 
+  it("treats % and _ in the search text literally", async () => {
+    const { app } = setup();
+    expect((await request(app).get("/bugs?q=%25")).body).toHaveLength(0);
+    expect((await request(app).get("/bugs?q=_")).body).toHaveLength(0);
+  });
+
   it("rejects an unknown status filter", async () => {
     const res = await request(setup().app).get("/bugs?status=banana");
     expect(res.status).toBe(400);
@@ -132,5 +138,20 @@ describe("error handling", () => {
 
   it("returns 404 json for unknown routes", async () => {
     expect((await request(setup().app).get("/nope")).status).toBe(404);
+  });
+});
+
+describe("bug ids", () => {
+  it.each(["0", "-1", "1.5", "abc", "2147483648", "99999999999"])(
+    "rejects %s with 400 before it reaches the database",
+    async (id: string) => {
+      const res = await request(setup().app).get(`/bugs/${id}`);
+      expect(res.status).toBe(400);
+    },
+  );
+
+  it("accepts the largest id a PostgreSQL SERIAL can hold", async () => {
+    const res = await request(setup().app).get("/bugs/2147483647");
+    expect(res.status).toBe(404);
   });
 });
