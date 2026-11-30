@@ -16,6 +16,12 @@ describe("PgBugRepository", () => {
     expect(params).toEqual(["open", "high", "%login%"]);
   });
 
+  it("searches for %, _ and backslash literally instead of as LIKE wildcards", async () => {
+    const { pool, query } = mockPool();
+    await new PgBugRepository(pool).list({ q: "100%_done\\" });
+    expect(query.mock.calls[0][1]).toEqual(["%100\\%\\_done\\\\%"]);
+  });
+
   it("never interpolates user input into SQL", async () => {
     const { pool, query } = mockPool();
     await new PgBugRepository(pool).list({ q: "'; DROP TABLE bugs; --" });
