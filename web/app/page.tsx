@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { api, label, SEVERITIES, STATUSES, type Bug, type BugStats } from "@/lib/api";
+import { api, ApiError, describeApiError, label, SEVERITIES, STATUSES, type Bug, type BugStats } from "@/lib/api";
+import { cleanFilters } from "@/lib/filters";
 
 export const dynamic = "force-dynamic";
 
-type Search = Promise<{ status?: string; severity?: string; q?: string }>;
+type Param = string | string[] | undefined;
+type Search = Promise<{ status?: Param; severity?: Param; q?: Param }>;
 
 export default async function HomePage({ searchParams }: { searchParams: Search }) {
-  const { status = "", severity = "", q = "" } = await searchParams;
+  const { status, severity, q } = cleanFilters(await searchParams);
   const query = new URLSearchParams(
     Object.entries({ status, severity, q }).filter(([, v]) => v) as [string, string][],
   );
@@ -15,7 +17,11 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
   let stats: BugStats;
   try {
     [bugs, stats] = await Promise.all([api<Bug[]>(`/bugs?${query}`), api<BugStats>("/stats")]);
-  } catch {
+  } catch (err) {
+    // An ApiError means the API answered, so "start the API" would be the wrong advice.
+    if (err instanceof ApiError) {
+      return <div className="card error">The API returned an error: {describeApiError(err)}</div>;
+    }
     return (
       <div className="card error">
         Could not reach the API. Start it with <code>npm run dev</code> in <code>api/</code>.
